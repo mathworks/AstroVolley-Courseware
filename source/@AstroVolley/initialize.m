@@ -7,13 +7,25 @@ app.UIFigure.Icon     = fullfile( iconPath, "AstroVolleyIcon.png" );
 app.LeaderButton.Icon = fullfile( iconPath, "favorite.svg" );
 app.SoundButton.Icon  = fullfile( iconPath, "speaker.svg" );
 
-% Resize app for screen size (doesn't play well with MATLAB Online)
-try %#ok<TRYNC>
-    if ~matlab.internal.environment.context.isMATLABOnline
+% Check if running in MATALB Online
+try 
+    app.IsOnline = matlab.internal.environment.context.isMATLABOnline;
+    % Resize for screen size - not compatible with MATLAB Online (R2026b)
+    if ~app.IsOnline
         app.UIFigure.Units = "normalize";
         app.UIFigure.Position = [0.02, 0.06, 0.96, 0.88];
     end
+catch
+    app.IsOnline = false;
 end
+
+% Find components with FontSize property
+app.UIFigure.Units = "pixels";
+app.RefSize = app.UIFigure.Position(3:4);
+app.FontComps = findobj( app.UIFigure, "-property", "FontSize", ...
+    "-and", {"-not", "-property", "Units"} ); % exclude normalized axes text
+app.FontSizes = get( app.FontComps, "FontSize" );
+app.UIFigure.SizeChangedFcn = @(~,~) app.onFigureResize();
 
 % Setup axes
 axis( app.UIAxes, "equal" )
