@@ -17,30 +17,29 @@ function plotMission( app )
 %
 %   See also SETUPMISSION, GRAVITYFIELD
 
-cla(app.UIAxes)
-grid(app.UIAxes,"on")
+% Clear any previous mission
+cla( app.UIAxes )
+grid( app.UIAxes, "on" )
 
 % x-y points to plot a triangle with length = (3/2)*width -> W/2 = L/3
 % R := radius of circle encompassing triangle
 % (W/2)^2 + (L-R)^2 = R^2 -> 10*L^2/9 = 2*R*L -> L = R*9/5
-for k = 1:app.ns
-    len = app.Rs(k)*9/5;              % distance units
-    xt = [0 1  1 0]*len - app.Rs(k);  % = [-5 4 4 -5] when len = 9
-    yt = [0 1 -1 0]*len/3;            % = [ 0 3 -3 0] when len = 9
-    x = app.ps(1,k) + xt*sign(app.ps(1,k));  % point towards x = 0
-    y = app.ps(2,k) + yt;
-    patch(app.UIAxes,x,y,app.cs(k,:),"EdgeColor",[.5 .5 .5]);
-end
+len = app.Rs*9/5;              % distance units
+xt = [0;1;1;0].*len - app.Rs;  % = [-5 4 4 -5] when len = 9
+yt = [0;1;-1;0]*len/3;         % = [ 0 3 -3 0] when len = 9
+Xs = app.ps(1,:) + xt.*sign(app.ps(1,:)); % point towards x = 0
+Ys = app.ps(2,:) + yt;
+Cs = reshape( app.cs, app.ns, 1, 3 );
+patch( app.UIAxes, Xs, Ys, Cs, EdgeColor=[.5 .5 .5] );
 
 % x-y points to plot a unit circle
-ang = 0:5:360;  % degrees
+ang = (0:5:360)';  % degrees
 xc = cosd(ang);
 yc = sind(ang);
-for k = 1:app.nb
-    x = app.pb(1,k) + app.Rb(k)*xc;
-    y = app.pb(2,k) + app.Rb(k)*yc;
-    patch(app.UIAxes,x,y,app.cb(k,:),"EdgeColor",[.5 .5 .5]);
-end
+Xb = app.pb(1,:) + app.Rb.*xc;
+Yb = app.pb(2,:) + app.Rb.*yc;
+Cb = reshape( app.cb, app.nb, 1, 3 );
+patch( app.UIAxes, Xb, Yb, Cb, EdgeColor=[.5 .5 .5] );
 
 end % function
 
