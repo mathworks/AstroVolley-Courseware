@@ -17,12 +17,14 @@ opts = odeset( Events=@(t,s) astro.collisionEvent(t,s,p), ...
 [time,traj,~,~,app.iEvent] = ode113( ...
     @(t,s) astro.gravityField(t,s,p), tspan, s0, opts );
 
-% Do not plot points where trajectory does not return to inside axes limits
+% Remove points outside axes limits if trajectory does not return inside
 xa = app.UIAxes.XLim([2,1,1,2]);
 ya = app.UIAxes.YLim([2,2,1,1]);
-in = inpolygon(traj(:,1),traj(:,2),xa,ya);
-n = size(traj,1);
-n = min(find(in,1,"last")+1,n); % find last point still inside
+in = inpolygon( traj(:,1), traj(:,2), xa, ya );
+npts = size( traj, 1 );
+npts = min( find(in,1,"last")+1, npts ); % find last point still inside
+x = traj(1:npts,1);
+y = traj(1:npts,2);
 
 % Only keep two (app.ns) most recent comets, delete oldest
 h = findobj( app.UIAxes.Children, Tag="tail" );
@@ -35,35 +37,46 @@ if (numel(h) >= app.ns)
 end
 delete( app.hQuiver )
 
+% Create line objects for comet head, body, and tail
+shipColor = app.cs(app.ship,:);
+tailColor = [0.5,0.5,0.5];
+hTail = animatedline( app.UIAxes, Color=tailColor, Tag="tail" );
+hBody = animatedline( app.UIAxes, Color=shipColor, Tag="body", ...
+    LineWidth=2, MaximumNumPoints=max( 2, round(npts/10) ) );
+hHead = line( app.UIAxes, x(1), x(2), Color=shipColor, Tag="head", ...
+    LineStyle="none", Marker="o", MarkerSize=8, ...
+    MarkerFaceColor=shipColor, MarkerEdgeColor=tailColor );
+
+% For faster animation, limit number of plotting frames (fmax)
+if app.IsOnline
+    % Small, fixed limit to avoid graphics timeout in MATLAB Online
+    fmax = 16;
+else
+    % Limit to max of ~200 frames per orbital period (Tmax ~ 2 periods)
+    % (very unlikely but ensure at least 2 frames)
+    fmax = max( 2, 200*time(npts)/(app.Tmax/2) );
+end
+fpts = max( 1, round((npts-1)/(fmax-1)) ); % points plotted per frame
+
 % Plot new comet trajectory (animation speed is based on the number of points,
 % which ironically makes it slower during the faster portions of the trajectory)
-% Limit to nmax points for faster animation
-nmax = 100*time(n)/(app.Tmax/4); % max 100 points per half period (Tmax ~ 2 periods)
-nmax = max(1,round(nmax));
-j = max(1,round(n/nmax));
-k = 1:j:n;  % only keep every jth point
-npts = numel(k);
-xpts = npts - nmax;
-if (xpts > 0)  % clean-up extra points when npts ~ (nmax, 1.5*nmax)
-    j = round(npts/xpts);
-    k(j:j:end) = [];  % remove every jth point
-end
-if (k(end) ~= n)
-    k = [k, n];  % ensure last point is plotted
+for k = 1:fpts:(npts-fpts+1)
+    idx = k:(k+fpts-1);
+    addpoints( hTail, x(idx), y(idx) );
+    addpoints( hBody, x(idx), y(idx) );
+    set( hHead, XData=x(idx(end)), YData=y(idx(end)) );
+    drawnow
 end
 
-% Set comet color order (head, body, tail) based on which ship is launching
-shipColor = app.cs(app.ship,:);
-cometColors = [shipColor; shipColor; 0.5, 0.5, 0.5];
-idx = app.UIAxes.ColorOrderIndex; % comet can mess up ColorOrderIndex
-app.UIAxes.ColorOrder = circshift( cometColors, idx-1, 1 );
-comet( app.UIAxes, traj(k,1), traj(k,2) );
-
-% Ensure displayed colors are not affected by future changes to ColorOrder
-h = findobj( app.UIAxes.Children, Tag="head" );
-h(1).Color = shipColor; % most recently plotted
-set( findobj( app.UIAxes.Children, Tag="body" ), Visible="off" );
-set( findobj( app.UIAxes.Children, Tag="tail" ), Color=[0.5, 0.5, 0.5] );
+% Remove trailing body points and ensure last point is plotted
+hBody.MaximumNumPoints = 1;
+if (npts > idx(end))
+    idx = (idx(end)+1):npts;
+    addpoints( hTail, x(idx), y(idx) );
+    addpoints( hBody, x(npts), y(npts) );
+    set( hHead, XData=x(npts), YData=y(npts) );
+end
+drawnow
 
 end % function
 
