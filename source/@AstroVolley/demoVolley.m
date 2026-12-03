@@ -29,7 +29,7 @@ app.v0 = v1;           % initial velocity vector
 txt = ["<< Navigator 1"; "<< use left sliders"; "<< to set Angle"; "<< and Velocity"];
 hText = text(app.UIAxes,0.01,0.55,txt,"Color",app.cs(1,:),"Units","normalized", ...
     "FontName","Consolas","FontUnits","normalized","FontSize",0.03,"HorizontalAlignment","left");
-pause(2)
+pause(1)
 app.hQuiver = quiver(app.UIAxes,app.p0(1),app.p0(2),app.v0(1),app.v0(2),app.qscale(1),"Color","red");
 pause(1)
 
@@ -52,7 +52,7 @@ app.v0 = v2;           % initial velocity vector
 txt = ["Navigator 2 >>"; "use right sliders >>"; "to set Angle >>"; "and Velocity >>"];
 hText = text(app.UIAxes,0.99,0.55,txt,"Color",app.cs(2,:),"Units","normalized", ...
     "FontName","Consolas","FontUnits","normalized","FontSize",0.03,"HorizontalAlignment","right");
-pause(2)
+pause(1)
 app.hQuiver = quiver(app.UIAxes,app.p0(1),app.p0(2),app.v0(1),app.v0(2),app.qscale(2),"Color","red");
 pause(1)
 
