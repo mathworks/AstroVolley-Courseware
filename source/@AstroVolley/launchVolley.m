@@ -51,10 +51,12 @@ hHead = line( app.UIAxes, x(1), x(2), Color=shipColor, Tag="head", ...
 if app.IsOnline
     % Small, fixed limit to avoid graphics timeout in MATLAB Online
     fmax = 16;
+    tau = 0.05; % seconds, pause time to slow down animation
 else
     % Limit to max of ~200 frames per orbital period (Tmax ~ 2 periods)
     % (very unlikely but ensure at least 2 frames)
     fmax = max( 2, 200*time(npts)/(app.Tmax/2) );
+    tau = 0; % no pause
 end
 fpts = max( 1, round((npts-1)/(fmax-1)) ); % points plotted per frame
 
@@ -66,6 +68,7 @@ for k = 1:fpts:(npts-fpts+1)
     addpoints( hBody, x(idx), y(idx) );
     set( hHead, XData=x(idx(end)), YData=y(idx(end)) );
     drawnow
+    pause( tau )
 end
 
 % Remove trailing body points and ensure last point is plotted
